@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  id="Definitions_FR014"
+                  targetNamespace="http://baitulmaltazkia.org/bpmn/fr014">
+  <bpmn:collaboration id="Collab_FR014">
+    <bpmn:participant id="Participant_Actor" name="Donatur / Staf Berwenang" />
+    <bpmn:participant id="Participant_System" name="Sistem Fitur 4 - Baitulmal Tazkia" processRef="Process_FR014" />
+    <bpmn:participant id="Participant_PG" name="Payment Gateway Artivisi" />
+    <bpmn:messageFlow id="Flow_ReqLink" sourceRef="Participant_Actor" targetRef="Start_ReqLink" name="Permintaan Buat Tautan" />
+    <bpmn:messageFlow id="Flow_CallPG" sourceRef="Task_CallPG" targetRef="Participant_PG" name="API Request Create Link" />
+    <bpmn:messageFlow id="Flow_PGResp" sourceRef="Participant_PG" targetRef="Task_ProcessPGResp" name="URL &amp; Ref / Error" />
+    <bpmn:messageFlow id="Flow_ShowLink" sourceRef="Task_ProvideLink" targetRef="Participant_Actor" name="Tampilkan Tautan" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_FR014" isExecutable="true">
+    <bpmn:startEvent id="Start_ReqLink" name="Mulai Permintaan Tautan Satu Kali">
+      <bpmn:outgoing>Seq_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_ValidateInput" name="Periksa Nominal &amp; Informasi Donasi">
+      <bpmn:incoming>Seq_1</bpmn:incoming>
+      <bpmn:outgoing>Seq_2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gw_InputValid" name="Data Valid?">
+      <bpmn:incoming>Seq_2</bpmn:incoming>
+      <bpmn:outgoing>Seq_Valid</bpmn:outgoing>
+      <bpmn:outgoing>Seq_Invalid</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_Invalid" name="Tampilkan Error Validasi">
+      <bpmn:incoming>Seq_Invalid</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Task_CallPG" name="Kirim Permintaan ke Payment Gateway">
+      <bpmn:incoming>Seq_Valid</bpmn:incoming>
+      <bpmn:outgoing>Seq_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:task id="Task_ProcessPGResp" name="Terima &amp; Validasi Respons Gateway">
+      <bpmn:incoming>Seq_3</bpmn:incoming>
+      <bpmn:outgoing>Seq_4</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gw_LinkCreated" name="Tautan Berhasil Dibuat?">
+      <bpmn:incoming>Seq_4</bpmn:incoming>
+      <bpmn:outgoing>Seq_Success</bpmn:outgoing>
+      <bpmn:outgoing>Seq_Fail</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_LogFail" name="Catat Kegagalan Pembuatan Tautan">
+      <bpmn:incoming>Seq_Fail</bpmn:incoming>
+      <bpmn:outgoing>Seq_FailEnd</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_Fail" name="Informasikan Gagal">
+      <bpmn:incoming>Seq_FailEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_SaveRef" name="Simpan Referensi &amp; URL Tautan">
+      <bpmn:incoming>Seq_Success</bpmn:incoming>
+      <bpmn:outgoing>Seq_5</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_ProvideLink" name="Sediakan Tautan ke Penerima (Menunggu Verifikasi FR-007)">
+      <bpmn:incoming>Seq_5</bpmn:incoming>
+      <bpmn:outgoing>Seq_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_Success" name="Tautan Tersedia">
+      <bpmn:incoming>Seq_End</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Seq_1" sourceRef="Start_ReqLink" targetRef="Task_ValidateInput" />
+    <bpmn:sequenceFlow id="Seq_2" sourceRef="Task_ValidateInput" targetRef="Gw_InputValid" />
+    <bpmn:sequenceFlow id="Seq_Valid" name="Ya" sourceRef="Gw_InputValid" targetRef="Task_CallPG" />
+    <bpmn:sequenceFlow id="Seq_Invalid" name="Tidak" sourceRef="Gw_InputValid" targetRef="End_Invalid" />
+    <bpmn:sequenceFlow id="Seq_3" sourceRef="Task_CallPG" targetRef="Task_ProcessPGResp" />
+    <bpmn:sequenceFlow id="Seq_4" sourceRef="Task_ProcessPGResp" targetRef="Gw_LinkCreated" />
+    <bpmn:sequenceFlow id="Seq_Success" name="Ya" sourceRef="Gw_LinkCreated" targetRef="Task_SaveRef" />
+    <bpmn:sequenceFlow id="Seq_Fail" name="Tidak" sourceRef="Gw_LinkCreated" targetRef="Task_LogFail" />
+    <bpmn:sequenceFlow id="Seq_FailEnd" sourceRef="Task_LogFail" targetRef="End_Fail" />
+    <bpmn:sequenceFlow id="Seq_5" sourceRef="Task_SaveRef" targetRef="Task_ProvideLink" />
+    <bpmn:sequenceFlow id="Seq_End" sourceRef="Task_ProvideLink" targetRef="End_Success" />
+  </bpmn:process>
+</bpmn:definitions>
