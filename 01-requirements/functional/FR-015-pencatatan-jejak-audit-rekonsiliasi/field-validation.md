@@ -1,0 +1,1 @@
+- audit_id, file_hash, external_tx_id, old_status, new_status, actor_id 
