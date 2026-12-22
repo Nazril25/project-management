@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_FR013"
+                  targetNamespace="http://baitulmaltazkia.org/bpmn/fr013">
+  <bpmn:collaboration id="Collab_FR013">
+    <bpmn:participant id="Participant_System" name="Sistem Fitur 4 - Baitulmal Tazkia" processRef="Process_FR013" />
+    <bpmn:participant id="Participant_Channel" name="Layanan Kanal Komunikasi (Disetujui)" />
+    <bpmn:participant id="Participant_Donor" name="Donatur" />
+    <bpmn:messageFlow id="Flow_SendNotif" sourceRef="Task_SendNotif" targetRef="Participant_Channel" name="Kirim Pesan" />
+    <bpmn:messageFlow id="Flow_ChannelResp" sourceRef="Participant_Channel" targetRef="Task_LogResult" name="Respons Pengiriman" />
+    <bpmn:messageFlow id="Flow_DeliverToDonor" sourceRef="Participant_Channel" targetRef="Participant_Donor" name="Pemberitahuan Status" />
+  </bpmn:collaboration>
+
+  <bpmn:process id="Process_FR013" isExecutable="true">
+    <bpmn:startEvent id="Start_StatusChanged" name="Perubahan Status Donasi/Pembayaran (FR-007)">
+      <bpmn:outgoing>Seq_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_CheckTrigger" name="Periksa Status &amp; Aturan Pemicu">
+      <bpmn:incoming>Seq_1</bpmn:incoming>
+      <bpmn:outgoing>Seq_2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gw_NeedNotif" name="Perlu Pemberitahuan?">
+      <bpmn:incoming>Seq_2</bpmn:incoming>
+      <bpmn:outgoing>Seq_Yes</bpmn:outgoing>
+      <bpmn:outgoing>Seq_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_NoNotif" name="Tidak Perlu Kirim">
+      <bpmn:incoming>Seq_No</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_PrepareMessage" name="Siapkan Isi Pesan Sesuai Status">
+      <bpmn:incoming>Seq_Yes</bpmn:incoming>
+      <bpmn:outgoing>Seq_3</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:serviceTask id="Task_SendNotif" name="Kirim via Kanal yang Disetujui">
+      <bpmn:incoming>Seq_3</bpmn:incoming>
+      <bpmn:outgoing>Seq_4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:task id="Task_LogResult" name="Catat Hasil Pengiriman (Berhasil/Gagal/Pending)">
+      <bpmn:incoming>Seq_4</bpmn:incoming>
+      <bpmn:outgoing>Seq_5</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gw_Retry" name="Gagal &amp; Retry Disepakati?">
+      <bpmn:incoming>Seq_5</bpmn:incoming>
+      <bpmn:outgoing>Seq_RetryYes</bpmn:outgoing>
+      <bpmn:outgoing>Seq_Done</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="Timer_Retry" name="Tunggu Jeda Retry">
+      <bpmn:incoming>Seq_RetryYes</bpmn:incoming>
+      <bpmn:outgoing>Seq_LoopBack</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_1" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="End_Done" name="Pemberitahuan Tercatat">
+      <bpmn:incoming>Seq_Done</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Seq_1" sourceRef="Start_StatusChanged" targetRef="Task_CheckTrigger" />
+    <bpmn:sequenceFlow id="Seq_2" sourceRef="Task_CheckTrigger" targetRef="Gw_NeedNotif" />
+    <bpmn:sequenceFlow id="Seq_Yes" name="Ya" sourceRef="Gw_NeedNotif" targetRef="Task_PrepareMessage" />
+    <bpmn:sequenceFlow id="Seq_No" name="Tidak" sourceRef="Gw_NeedNotif" targetRef="End_NoNotif" />
+    <bpmn:sequenceFlow id="Seq_3" sourceRef="Task_PrepareMessage" targetRef="Task_SendNotif" />
+    <bpmn:sequenceFlow id="Seq_4" sourceRef="Task_SendNotif" targetRef="Task_LogResult" />
+    <bpmn:sequenceFlow id="Seq_5" sourceRef="Task_LogResult" targetRef="Gw_Retry" />
+    <bpmn:sequenceFlow id="Seq_RetryYes" name="Ya" sourceRef="Gw_Retry" targetRef="Timer_Retry" />
+    <bpmn:sequenceFlow id="Seq_LoopBack" sourceRef="Timer_Retry" targetRef="Task_SendNotif" />
+    <bpmn:sequenceFlow id="Seq_Done" name="Tidak / Selesai" sourceRef="Gw_Retry" targetRef="End_Done" />
+  </bpmn:process>
+</bpmn:definitions>
